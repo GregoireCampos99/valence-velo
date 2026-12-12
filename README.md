@@ -19,7 +19,7 @@ The review layer is excluded from the inventory total. The classifier skips area
 
 Run `python -m http.server 8102 --bind 127.0.0.1` from this checkout and open http://127.0.0.1:8102/.
 
-The static dashboard uses Leaflet from unpkg and CARTO basemap tiles, so the browser needs internet. No paid API or LLM is required. Serve only index.html, scenario.js, connectivity.json, crashes.json and data.json if hosting publicly.
+The static dashboard uses Leaflet from unpkg and OpenStreetMap standard basemap tiles, so the browser needs internet. No paid API or LLM is required. Serve only index.html, scenario.js, connectivity.json, crashes.json and data.json if hosting publicly.
 
 ## Rebuild and test
 
