@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Valence Vélo</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui;color:#193536;display:grid;grid-template-columns:360px 1fr;background:#fafaf6}
+aside{padding:32px;overflow:auto}aside,#map{height:100dvh}header{font-size:11px;font-weight:750;letter-spacing:2px;color:#057567}
+h1{font: bold 38px Georgia;margin:14px 0}p{font-size:15px}select{width:100%;padding:12px;font:inherit;background:white;border:1px solid #a3b5b2;border-radius:9px;margin:4px 0 15px}
+label,small{font-size:13px;display:block}strong{font-size:34px;display:block}section{border-radius:14px;padding:15px 20px;background:#123e3e;color:white;margin:12px 0 20px}
+i{display:inline-block;width:11px;height:11px;margin-right:9px;border-radius:50%}footer{color:#526565;font-size:12px;margin-top:26px}a{color:inherit}
+@media(max-width:700px){body{display:flex;flex-direction:column}aside{padding:16px;height:48dvh}#map{height:52dvh}h1{font-size:28px;margin:3px 0}}
+</style>
+<aside><header>DRÔME &nbsp; / &nbsp; OBSERVATOIRE LOCAL</header><h1>Valence Vélo</h1>
+<p>Où trouve-t-on des aménagements cyclables à Valence ?</p>
+<label>Couche<select id="kind"><option value="all">Tous les aménagements</option><option value="track">Pistes</option><option value="lane">Bandes</option><option value="shared">Chemins balisés vélo</option><option value="review">Axes à vérifier</option></select></label>
+<section aria-live="polite" id="result"></section>
+<small><i style="background:#008376"></i>Pistes<br><i style="background:#455ac4"></i>Bandes<br><i style="background:#9b4794"></i>Chemins balisés vélo<br><i style="background:#cf5428"></i>Axes à vérifier (filtre dédié)</small>
+<p>Les axes à vérifier n’ont pas de piste ou bande indiquée sur la chaussée dans les données analysées. Une piste parallèle peut exister.</p>
+<footer>Prototype indépendant · 12 décembre 2026<br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL</footer></aside>
+<div id="map" aria-label="Carte de Valence"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([44.925,4.91],12)
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors · © CARTO',maxZoom:19}).addTo(map)
+const layer=L.layerGroup().addTo(map)
+const el=id=>document.getElementById(id)
+function tip(text){const span=document.createElement('span');span.textContent=text;return span}
+fetch('data.json').then(r=>r.json()).then(data=>{
+
+  function draw(){
+    layer.clearLayers()
+    const filter=el('kind').value
+    const colors={track:'#008376',lane:'#455ac4',shared:'#9b4794',review:'#cf5428'}
+    let metres=0
+    for(const [kind,name,length,coords] of data){
+      if(filter==='all'?kind==='review':kind!==filter)continue
+      metres+=length
+      L.polyline(coords,{color:colors[kind],weight:4,opacity:.86})
+       .bindTooltip(tip(name+' · '+Math.round(length)+' m')).addTo(layer)
+    }
+    el('result').innerHTML='<strong>'+(metres/1000).toFixed(1)+' km</strong>de tracés '+(filter==='review'?'à vérifier':'cartographiés')
+  }
+  document.querySelectorAll('select').forEach(s=>s.onchange=draw)
+  draw()
+}).catch(()=>el('result').textContent='Données indisponibles. Lancez le serveur local.')
+</script></html>
