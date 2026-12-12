@@ -13,13 +13,13 @@ The bundled inventory measures 81.9 km of mapped lines. It clips ways to the com
 | Chemins | Path or footway explicitly designated for bicycles | 10.9 km |
 | Axes à vérifier | Primary, secondary or tertiary ways with absent or negative main and side cycleway tags | 47.2 km |
 
-The review layer is excluded from the inventory total. The classifier skips areas, private or prohibited access and bicycle=no or use_sidepath. A parallel path may exist even when a road lacks tags. Separate carriageways and parallel tracks can count more than once. Per-way lengths measure mapped geometry. They do not establish network continuity, safety, lane-km or the completed length of Cycléo. Future work includes matching parallel paths and field-checking candidate gaps before ranking investments.
+The review layer is excluded from the inventory total. The classifier skips areas, private or prohibited access and bicycle=no or use_sidepath. A parallel path may exist even when a road lacks tags. Separate carriageways and parallel tracks can count more than once. Per-way lengths measure mapped geometry. They do not establish network continuity, safety, lane-km or the completed length of Cycléo. Check parallel paths and field conditions before using the screening results.
 
 ## Run
 
 Run `python -m http.server 8102 --bind 127.0.0.1` from this checkout and open http://127.0.0.1:8102/.
 
-The static dashboard uses Leaflet from unpkg and CARTO basemap tiles, so the browser needs internet. No paid API or LLM is required. Serve only index.html, crashes.json and data.json if hosting publicly.
+The static dashboard uses Leaflet from unpkg and CARTO basemap tiles, so the browser needs internet. No paid API or LLM is required. Serve only index.html, scenario.js, connectivity.json, crashes.json and data.json if hosting publicly.
 
 ## Rebuild and test
 
@@ -61,3 +61,30 @@ python -m unittest -v
 Within each year, join Caract and Vehicules on Num_Acc. Keep commune 26362 and vehicle codes 1 or 80. Each event counts once even when several bicycles are involved. Missing or out-of-bound coordinates contribute only to totals. The map shows centres of 250 m Lambert-93 cells, so marker positions are approximate. Only aggregate cell counts and centres ship with the dashboard.
 
 All eleven events fall in different cells. The sample cannot establish recurring hotspots. Unreported incidents and property-only crashes are absent. Counts lack a cycling-volume denominator. The current OSM infrastructure may differ from conditions in the crash year, so do not infer risk, fault or infrastructure effects.
+
+## Connectivity and investment screening
+
+Select **Continuité et investissements** and choose a maximum length. Click a ranked item to inspect its corridor. Green and blue show the two largest existing components. Orange highlights selected proposals and purple shows alternatives. The inventory and injury overlay remain available separately.
+
+The current graph contains 107 connected groups of mapped facilities. Its largest group spans 18.6 km. The screen finds 48 potential links. A 250 m allowance selects seven links totalling 228.8 m, leaving 100 groups and a simulated largest group of 25.4 km.
+
+### How candidates are selected
+
+1. Split mapped tracks, lanes and designated shared paths at their stored vertices. Join identical coordinates in an undirected graph. A crossing without a shared vertex remains separate. Duplicate edges count once for connectivity, so totals can differ from the inventory.
+2. Build a second graph from the review layer. Follow these actual road geometries between vertices shared with different facility groups, stopping at 500 m. Reject paths passing through another shared vertex. Keep the shortest qualifying path per pair and omit pairs whose shortest link is under 20 m.
+3. Rank by the length of the smaller existing group divided by proposed metres. For example, the first candidate on Avenue Victor Hugo spans about 33 m and could connect a 2.2 km group to a larger one. This ratio measures connectivity leverage only.
+4. In that fixed order, take links that fit the remaining allowance and join still-distinct groups. Merge their lengths and add the proposed length. Skip cycles. The planner charges each selected path in full even if corridors overlap. This greedy scenario does not guarantee an optimal portfolio.
+
+These are possible breaks in mapped facilities. They may reflect tagging, grade separation, different sides of the road, legal restrictions or an existing parallel route. Other streets are outside the search. Verify junctions, demand, right of way, construction costs and accessibility on site. Metres are a planning constraint, not a euro estimate. The score excludes crash data because the sample lacks exposure denominators.
+
+### Rebuild
+
+After regenerating data.json from the Drôme extract, use the Python environment above and Node.js 18+.
+
+```sh
+python connectivity.py
+python -m unittest
+node test_scenario.js
+```
+
+Publish connectivity.json with the exact data.json used to create it. Group assignments follow the inventory row order. Tests cover grade-separated crossing geometry, unique component pairs, reproducibility, cycle skipping and the length constraint.

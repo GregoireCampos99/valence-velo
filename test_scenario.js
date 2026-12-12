@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict')
+const {scenario}=require('./scenario')
+const network=require('./connectivity.json')
+assert.equal(scenario(network,0).count,107)
+const plan=scenario(network,250)
+assert.equal(plan.count,100)
+assert.equal(plan.used,228.8)
+const triangle={lengths:[100,200,300],links:[[0,1],[1,2],[0,2]].map(pair=>({pair,metres:50}))}
+assert.equal(scenario(triangle,49).selected.size,0)
+assert.equal(scenario(triangle,150).count,1)
+assert.equal(scenario(triangle,150).used,100)
+assert.equal(scenario(triangle,150).largest,700)
