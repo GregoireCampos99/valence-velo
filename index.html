@@ -13,7 +13,9 @@ i{display:inline-block;width:11px;height:11px;margin-right:9px;border-radius:50%
 <aside><header>DRÔME &nbsp; / &nbsp; OBSERVATOIRE LOCAL</header><h1>Valence Vélo</h1>
 <p>Où trouve-t-on des aménagements cyclables à Valence ?</p>
 <label>Couche<select id="kind"><option value="all">Tous les aménagements</option><option value="track">Pistes</option><option value="lane">Bandes</option><option value="shared">Chemins balisés vélo</option><option value="review">Axes à vérifier</option></select></label>
+<label>Accidents corporels impliquant un vélo<select id="year"><option value="all">2023 – 2025</option><option>2025</option><option>2024</option><option>2023</option><option value="off">Masquer</option></select></label>
 <section aria-live="polite" id="result"></section>
+<div id="safety" aria-live="polite"></div>
 <small><i style="background:#008376"></i>Pistes<br><i style="background:#455ac4"></i>Bandes<br><i style="background:#9b4794"></i>Chemins balisés vélo<br><i style="background:#cf5428"></i>Axes à vérifier (filtre dédié)</small>
 <p>Les axes à vérifier n’ont pas de piste ou bande indiquée sur la chaussée dans les données analysées. Une piste parallèle peut exister.</p>
 <footer>Prototype indépendant · 12 décembre 2026<br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL</footer></aside>
@@ -25,7 +27,7 @@ L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',{attri
 const layer=L.layerGroup().addTo(map)
 const el=id=>document.getElementById(id)
 function tip(text){const span=document.createElement('span');span.textContent=text;return span}
-fetch('data.json').then(r=>r.json()).then(data=>{
+Promise.all(['data.json','crashes.json'].map(url=>fetch(url).then(r=>r.json()))).then(([data,crashes])=>{
 
   function draw(){
     layer.clearLayers()
@@ -38,6 +40,23 @@ fetch('data.json').then(r=>r.json()).then(data=>{
       L.polyline(coords,{color:colors[kind],weight:4,opacity:.86})
        .bindTooltip(tip(name+' · '+Math.round(length)+' m')).addTo(layer)
     }
+    const year=el('year').value
+    const cells=new Map()
+    let count=0
+    const annual=[]
+    for(const [y,stats] of Object.entries(crashes.years)){
+      if(year!=='all' && year!==y)continue
+      count+=stats.total
+      annual.push(y+' : '+stats.total)
+      for(const [key,n] of Object.entries(stats.cells)) cells.set(key,(cells.get(key)||0)+n)
+    }
+    let mapped=0
+    for(const [key,n] of cells){
+      mapped+=n
+      L.circleMarker(crashes.centres[key],{className:'crash',radius:6+Math.sqrt(n)*3,color:'#fff',weight:2,fillColor:'#a60839',fillOpacity:.94})
+       .bindTooltip(tip(n+' accident(s) · maille de 250 m')).addTo(layer)
+    }
+    el('safety').innerHTML=year==='off'?'':'<b><i style="background:#a60839"></i>'+count+' accidents · commune entière</b><small>'+annual.join(' · ')+'</small><p>'+mapped+' accidents représentés au centre de mailles de 250 m. Ces nombres ne mesurent pas le risque par trajet. Source : ONISR, BAAC.</p>'
     el('result').innerHTML='<strong>'+(metres/1000).toFixed(1)+' km</strong>de tracés '+(filter==='review'?'à vérifier':'cartographiés')
   }
   document.querySelectorAll('select').forEach(s=>s.onchange=draw)
