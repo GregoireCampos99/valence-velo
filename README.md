@@ -19,7 +19,7 @@ The review layer is excluded from the inventory total. The classifier skips area
 
 Run `python -m http.server 8102 --bind 127.0.0.1` from this checkout and open http://127.0.0.1:8102/.
 
-The static dashboard uses Leaflet from unpkg and OpenStreetMap standard basemap tiles, so the browser needs internet. No paid API or LLM is required. Serve only index.html, scenario.js, connectivity.json, crashes.json and data.json if hosting publicly.
+The static dashboard uses Leaflet from unpkg and OpenStreetMap standard basemap tiles, so the browser needs internet. No paid API or LLM is required. Serve only index.html, valence.geojson, live.js, tracking.js, bikes.js, scenario.js, connectivity.json, crashes.json and data.json if hosting publicly.
 
 ## Rebuild and test
 
@@ -88,3 +88,11 @@ node test_scenario.js
 ```
 
 Publish connectivity.json with the exact data.json used to create it. Group assignments follow the inventory row order. Tests cover grade-separated crossing geometry, unique component pairs, reproducibility, cycle skipping and the length constraint.
+
+## Live Libélo stations
+
+Open `/#live` or choose the live bike view. Search by station and select a result to see bikes, free docks and two nearby alternatives by straight-line distance. Full stations suggest places to return a bike. Green means three or more bikes, orange one or two, red zero and grey unknown or unavailable.
+
+Valence Romans Mobilités supplies GBFS [station details](https://valence.publicbikesystem.net/customer/gbfs/v2/en/station_information) and [availability](https://valence.publicbikesystem.net/customer/gbfs/v2/en/station_status). Only stations within Valence are shown. The total sums rental-enabled stations with reports less than five minutes old at refresh. Partial coverage can undercount bikes. Metadata is cached for at least one hour and refreshes respect the feed TTL.
+
+The live view checks every 30 seconds while visible. Times use Europe/Paris. On a failed refresh, the last recent feed is flagged until it expires. A dash indicates unavailable data.

@@ -16,10 +16,18 @@ button:hover,button:focus-visible{background:#edf6ef;border-color:#00776a}
 #ranking button{border-left:5px solid var(--accent,#168573)}
 #ranking button.selected{background:#def3eb}
 [hidden]{display:none!important}
-</style>
+#vehicles{display:grid;gap:7px}#find{width:100%;font:inherit;padding:10px;border:1px solid #ccd2da;border-radius:8px;margin:6px 0 12px}
+ #vehicles small{color:#516273;margin-top:4px}.leaflet-popup-content button{display:block;width:100%;margin:5px 0}
+ </style>
 <aside><header>DRÔME &nbsp; / &nbsp; OBSERVATOIRE LOCAL</header><h1>Valence Vélo</h1>
 <p>Où trouve-t-on des aménagements cyclables à Valence ?</p>
-<label>Analyse<select id="view"><option value="inventory">Inventaire et accidents</option><option value="network">Continuité et investissements</option></select></label>
+<label>Analyse<select id="view"><option value="inventory">Inventaire et accidents</option><option value="network">Continuité et investissements</option><option value="live">Libélo en direct</option></select></label>
+<div id="tracking" hidden>
+<section aria-live="polite"><strong id="total">—</strong>vélos disponibles<small id="extra"></small><small id="stamp"></small></section>
+<small>Valence Romans Mobilités · Libélo en direct. Vert ≥ 3 vélos · orange 1 à 2 · rouge vide · gris indisponible. Cliquez sur une station pour les alternatives.</small>
+<p><label>Station<input type="search" id="find" placeholder="Rechercher dans la liste"></label></p>
+<div id="vehicles"></div></div>
+<div id="analysis">
 <label id="budget-box" hidden>Longueur maximale à aménager<select id="budget"><option value="0">0 m · réseau actuel</option><option value="100">100 m</option><option value="250" selected>250 m</option><option value="500">500 m</option><option value="1000">1 km</option></select></label>
 <div id="inventory"><label>Couche<select id="kind"><option value="all">Tous les aménagements</option><option value="track">Pistes</option><option value="lane">Bandes</option><option value="shared">Chemins balisés vélo</option><option value="review">Axes à vérifier</option></select></label>
 <label>Accidents corporels impliquant un vélo<select id="year"><option value="all">2023 – 2025</option><option>2025</option><option>2024</option><option>2023</option><option value="off">Masquer</option></select></label>
@@ -32,16 +40,29 @@ button:hover,button:focus-visible{background:#edf6ef;border-color:#00776a}
 <div id="legend"><div id="safety" aria-live="polite"></div>
 <small><i style="background:#008376"></i>Pistes<br><i style="background:#455ac4"></i>Bandes<br><i style="background:#9b4794"></i>Chemins balisés vélo<br><i style="background:#cf5428"></i>Axes à vérifier (filtre dédié)</small>
 <p>Les axes à vérifier n’ont pas de piste ou bande indiquée sur la chaussée dans les données analysées. Une piste parallèle peut exister.</p>
-</div><footer>Prototype indépendant · 12 décembre 2026<br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL</footer></aside>
+</div></div><footer>Prototype indépendant · 12 décembre 2026<br>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL</footer></aside>
 <div id="map" aria-label="Carte de Valence"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="scenario.js"></script>
+<script src="live.js"></script><script src="bikes.js"></script><script src="tracking.js"></script>
 <script>
 const map=L.map('map').setView([44.925,4.91],12)
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',maxZoom:19}).addTo(map)
 const layer=L.layerGroup().addTo(map)
 const el=id=>document.getElementById(id)
 function tip(text){const span=document.createElement('span');span.textContent=text;return span}
+const showTracking=tracking('bikes',map)
+const view=el('view')
+if(location.hash==='#live')view.value='live'
+let redraw=()=>{}
+function changeView(){
+  layer.clearLayers()
+  map.setView([44.925,4.91],12)
+  showTracking(view.value==='live')
+  if(view.value!=='live')redraw()
+}
+view.onchange=changeView
+changeView()
 Promise.all(['data.json','crashes.json','connectivity.json'].map(url=>fetch(url).then(r=>r.json()))).then(([data,crashes,network])=>{
 
   function draw(){
@@ -78,8 +99,8 @@ Promise.all(['data.json','crashes.json','connectivity.json'].map(url=>fetch(url)
     el('safety').innerHTML=year==='off'?'':'<b><i style="background:#a60839"></i>'+count+' accidents · commune entière</b><small>'+annual.join(' · ')+'</small><p>'+mapped+' accidents représentés au centre de mailles de 250 m. Ces nombres ne mesurent pas le risque par trajet. Source : ONISR, BAAC.</p>'
     el('result').innerHTML='<strong>'+(metres/1000).toFixed(1)+' km</strong>de tracés '+(filter==='review'?'à vérifier':'cartographiés')
   }
-  document.querySelectorAll('select').forEach(s=>s.onchange=draw)
-  el('view').onchange=()=>{map.setView([44.925,4.91],12);draw()}
-  draw()
+  document.querySelectorAll('#analysis select').forEach(s=>s.onchange=draw)
+  redraw=draw
+  if(view.value!=='live')draw()
 }).catch(()=>el('result').textContent='Données indisponibles. Lancez le serveur local.')
 </script></html>
